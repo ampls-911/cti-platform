@@ -1,0 +1,7 @@
+# Store text files with Linux line endings (LF): the files are read inside Linux containers
+* text=auto eol=lf
+
+# Binary files: never convert
+*.png binary
+*.jpg binary
+*.pdf binary

@@ -1,0 +1,27 @@
+# Secrets: never commit these
+.env
+*.session
+*.session-journal
+
+# Python
+__pycache__/
+*.pyc
+.venv/
+
+# LaTeX build files (the PDF itself is kept)
+report/*.aux
+report/*.bbl
+report/*.blg
+report/*.log
+report/*.out
+report/*.toc
+report/*.lof
+report/*.lot
+report/*.fls
+report/*.fdb_latexmk
+report/*.synctex.gz
+
+# Operating system
+Thumbs.db
+desktop.ini
+.DS_Store

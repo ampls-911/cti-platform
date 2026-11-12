@@ -1,0 +1,235 @@
+This chapter defines the project: the problem it addresses, its objectives and scope, the target architecture, the requirements and the plan. It summarizes the requirements specification delivered at the start of the project.
+
+%%%%%%%%%%%%%%%%%%%%%%%%%%%%
+\section{Context and problem statement}
+\label{sec:context}
+
+Threat information grows faster than security teams can read it. The US Department of Commerce Inspector General projects that more than 60,000 vulnerabilities will be reported in 2026, and the US National Vulnerability Database (NVD) had a backlog of more than 27,000 unanalyzed vulnerabilities at the end of 2025 \cite{helpnet_nvd2026}. Around these official records, the information an analyst needs is scattered across sources that do not talk to each other:
+
+\begin{itemize}[noitemsep]
+  \item \textbf{Vulnerabilities} are published in the NVD, while exploitation signals live in separate lists such as the CISA Known Exploited Vulnerabilities (KEV) catalog \cite{cisa_kev}.
+  \item \textbf{Exploit code} appears on GitHub, often before any official analysis. It is not always safe: a Leiden University study found 899 malicious repositories among 47,285 GitHub proof-of-concept exploits \cite{elyadmani_poc}.
+  \item \textbf{Indicators of compromise} (IOCs), such as malicious IP addresses, domains and file hashes, come from community feeds such as abuse.ch \cite{abusech_auth}.
+  \item \textbf{Leak announcements} circulate on Telegram channels and forums. Infostealer malware feeds them at scale: Microsoft identified more than 394,000 Windows computers infected by the Lumma infostealer in two months of 2025 \cite{microsoft_lumma2025}.
+\end{itemize}
+
+The problem is threefold:
+\begin{enumerate}[noitemsep]
+  \item \textbf{Collection:} each source has its own format, access method and limits.
+  \item \textbf{Correlation:} a vulnerability, its public exploit and the malware that uses it are separate records in separate places.
+  \item \textbf{Prioritization:} no team can patch 60,000 vulnerabilities; it must know which ones affect its own systems and are being exploited now.
+\end{enumerate}
+
+This project builds a platform that addresses the three steps with big data tools, following the EY subject \#Cyber 01 \cite{ey_pfe}.
+
+%%%%%%%%%%%%%%%%%%%%%%%%%%%%
+\section{Objectives}
+\label{sec:objectives}
+
+\textbf{General objective.} Design and deploy a containerized CTI platform on the Elastic Stack that automatically collects threat data from four source families, correlates it, scores it, and exposes it as a searchable knowledge base mapped to MITRE ATT\&CK.
+
+\textbf{Specific objectives.} The first four follow the four objectives of the EY subject:
+
+\begin{enumerate}
+  \item \textbf{Track CVEs and security news.} Collect new CVEs from the NVD, enrich them with KEV and FIRST EPSS exploitation data, and collect at least three security news feeds. Raise client-specific alerts when a CVE affects software on a client watchlist.
+  \item \textbf{Crawl GitHub.} Detect new repositories of interest (exploits, proofs of concept, offensive tools) and link each one to the CVE identifiers it mentions.
+  \item \textbf{Monitor leak channels.} Watch at least three public Telegram channels and one public forum or feed for infostealer leak announcements that mention a watched domain. Demonstrate infostealer log parsing on a synthetic dataset only (see Section~\ref{sec:scope}).
+  \item \textbf{Build the knowledge base.} Ingest IOCs from abuse.ch feeds and the MITRE ATT\&CK dataset, and map indicators, malware and tools to ATT\&CK tactics and techniques (TTPs).
+  \item \textbf{Correlate and prioritize.} Compute a risk score for every CVE from severity, exploitation probability, known exploitation, public exploit availability and client exposure.
+  \item \textbf{Visualize.} Provide Kibana search and two dashboards: a Red Team view (new exploits and tools) and a Blue Team view (IOCs, TTPs and hunting leads).
+\end{enumerate}
+
+%%%%%%%%%%%%%%%%%%%%%%%%%%%%
+\section{Scope}
+\label{sec:scope}
+
+The project covers the full path from public threat source to prioritized alert on a single-host lab. It excludes handling real stolen data, running exploit code, and automated response. Table~\ref{tab:scope} details the boundary.
+
+\begin{table}[H]
+\centering
+\small
+\begin{tabularx}{\textwidth}{LL}
+\toprule
+\textbf{In scope} & \textbf{Out of scope} \\
+\midrule
+CVE collection from the NVD API, enriched with KEV and EPSS & Commercial threat feeds and paid APIs \\
+3 to 5 public security news RSS feeds & Scraping of paywalled or login-protected sites \\
+GitHub repository discovery through the official search API & Cloning, building or running any exploit or PoC code \\
+Public Telegram channels and public forums: message text and metadata only & Private or invite-only channels, buying access, interacting with threat actors \\
+Keyword alerts for leak announcements mentioning a watched domain & Downloading, storing or parsing real infostealer logs or leaked credentials \\
+Infostealer log parsing demonstrated on a synthetic dataset & Notifying real victims or organizations \\
+IOCs from abuse.ch (ThreatFox, URLhaus, Feodo Tracker) and the MITRE ATT\&CK dataset & Automatic blocking of IOCs in firewalls \\
+A fictional client watchlist of software products and domains & Integration with EY's internal platform or real client data \\
+Risk scoring, correlation and Kibana dashboards & Machine learning and natural-language extraction of TTPs \\
+Optional: Kafka as a buffer between collectors and Logstash & Multi-node cluster, high availability, user and role management \\
+\bottomrule
+\end{tabularx}
+\caption{Project scope}
+\label{tab:scope}
+\end{table}
+
+\textbf{Legal justification of the leak restriction.} Infostealer logs contain the stolen passwords, cookies and personal data of real people. In Tunisia, Organic Law No.~2004-63 of 27 July 2004 on the protection of personal data makes any processing of personal data, including collecting and storing it, subject to the express consent of the people concerned and to a prior declaration to the national authority (INPDP); processing without these is a criminal offence \cite{dlapiper_tn}. Stolen data meets neither condition, and a student project has no client mandate that could justify it. The detection and alerting logic is identical on synthetic data, so the objective is still demonstrated in full.
+
+%%%%%%%%%%%%%%%%%%%%%%%%%%%%
+\section{Target architecture}
+\label{sec:architecture}
+
+The platform keeps the reference pattern taught in the course (collect, transform, store, visualize), with threat sources instead of log files. Logstash polls the APIs and feeds it can read natively, and two small Python collectors handle GitHub and Telegram (Figure~\ref{fig:architecture}).
+
+\begin{figure}[H]
+  \centering
+  \includegraphics[width=\textwidth]{figures/architecture.png}
+  \caption{Target architecture of the platform}
+  \label{fig:architecture}
+\end{figure}
+
+Everything runs in Docker containers on a single machine. Development is done on a desktop PC for faster iterations, and the final demonstration runs on a Windows~11 laptop with 16~GB of RAM. Because the whole stack is described in configuration files, the same containers, with the same versions, run on both machines; the stack is tested on the laptop at the end of every phase. The estimated memory use of the core stack is about 5~GB: around 2~GB for Elasticsearch, 1.5~GB for Logstash, 1~GB for Kibana and 0.2~GB for the two collectors. Table~\ref{tab:environment} lists the planned components and versions.
+
+\begin{table}[H]
+\centering
+\small
+\begin{tabularx}{\textwidth}{p{3.2cm}p{3.8cm}L}
+\toprule
+\textbf{Component} & \textbf{Version} & \textbf{Role in the project} \\
+\midrule
+Docker Desktop & 4.99.0 (Docker Compose 5.7.0) & Runs every component, extended from the course Lab 2 Compose file \\
+Logstash & 8.17.0 & \texttt{http\_poller}, \texttt{rss} and \texttt{file} inputs; normalization, enrichment and routing \\
+Python & 3.12.16 & Runtime of the GitHub and Telegram collectors \\
+Telethon & 1.45.0 & Telegram client library \\
+requests & 2.34.2 & HTTP library for the GitHub search API \\
+Elasticsearch & 8.17.0, single node & Seven indices forming the knowledge base \\
+Kibana & 8.17.0 & Search, dashboards, Dev Tools \\
+Kafka (optional) & Confluent Platform 7.5.0 & Buffer between collectors and Logstash \\
+\bottomrule
+\end{tabularx}
+\caption{Planned environment and versions}
+\label{tab:environment}
+\end{table}
+
+\textit{These versions are those planned in November 2026. They may change before the end of the project because of compatibility problems or other unforeseen issues; any change will be reported in the implementation chapters.}
+
+%%%%%%%%%%%%%%%%%%%%%%%%%%%%
+\section{Data sources}
+\label{sec:sources}
+
+Nine public sources feed six index families (Table~\ref{tab:sources}). Records are normalized to a common schema inspired by STIX~2.1, the OASIS standard for threat intelligence \cite{oasis_stix}, so that a CVE, an exploit and an indicator can be linked.
+
+\begin{table}[H]
+\centering
+\small
+\begin{tabularx}{\textwidth}{p{3.3cm}LLp{2.6cm}}
+\toprule
+\textbf{Source} & \textbf{Access} & \textbf{Provides} & \textbf{Index} \\
+\midrule
+NVD CVE API 2.0 & REST API, free key for higher rate limits \cite{nvd_api} & CVE ID, description, CVSS, affected products (CPE) & \texttt{cti-cves} \\
+CISA KEV & JSON file \cite{cisa_kev} & CVEs exploited in the wild & \texttt{cti-cves} \\
+FIRST EPSS & API or daily CSV & Probability of exploitation in the next 30 days \cite{crowdstrike_epss} & \texttt{cti-cves} \\
+Security news & RSS feeds & Title, link, date, summary & \texttt{cti-news} \\
+GitHub & Search API, token for 30 requests/min \cite{github_search} & Repository metadata, linked CVEs & \texttt{cti-exploits} \\
+Telegram public channels & MTProto API through Telethon & Message text, channel, date, keywords & \texttt{cti-leaks} \\
+abuse.ch feeds & APIs with a free Auth-Key, mandatory since 30 June 2025 \cite{abusech_auth} & IOCs, malware family, confidence & \texttt{cti-iocs} \\
+MITRE ATT\&CK & STIX 2.1 bundle & Tactics, techniques, groups, software & \texttt{cti-attack} \\
+Synthetic infostealer data & Generated by a project script & Fake hosts and domains in infostealer layout & \texttt{cti-leaks-synthetic} \\
+\bottomrule
+\end{tabularx}
+\caption{Data sources and target indices}
+\label{tab:sources}
+\end{table}
+
+%%%%%%%%%%%%%%%%%%%%%%%%%%%%
+\section{Requirements}
+\label{sec:requirements}
+
+The specification defines 24 functional requirements, grouped by stage and prioritized with the MoSCoW method, and 11 non-functional requirements. Table~\ref{tab:fr} summarizes the functional requirements by stage; the full list is in the requirements specification.
+
+\begin{table}[H]
+\centering
+\small
+\begin{tabularx}{\textwidth}{p{3cm}p{2cm}L}
+\toprule
+\textbf{Stage} & \textbf{IDs} & \textbf{Main requirements} \\
+\midrule
+Collection & FR-01 to FR-08 & Poll the NVD every 2 hours; load KEV and EPSS daily; read news feeds, GitHub, Telegram, abuse.ch and ATT\&CK \\
+Transport & FR-09 & Optional Kafka buffer \\
+Processing & FR-10 to FR-16 & One Logstash pipeline per source; normalization; deduplication; CVE extraction; enrichment; ATT\&CK tagging; synthetic dataset parsing \\
+Correlation and prioritization & FR-17, FR-18 & Link repositories, news and messages to CVEs; compute the risk score \\
+Alerting & FR-19, FR-20 & Match against the client watchlist; optional e-mail alerts \\
+Storage, search, visualization & FR-21 to FR-24 & Index templates; full-text search; Red and Blue Team dashboards \\
+\bottomrule
+\end{tabularx}
+\caption{Functional requirements by stage}
+\label{tab:fr}
+\end{table}
+
+The main non-functional requirements are: the core stack runs within 8~GB of RAM; new items appear in Kibana within 2 hours for the NVD and 15 minutes for other sources; every API's rate limits are respected; no leaked file is downloaded and no PoC code is cloned or executed; API keys stay in a \texttt{.env} file excluded from version control; and the whole platform starts with a single \texttt{docker compose up}.
+
+%%%%%%%%%%%%%%%%%%%%%%%%%%%%
+\section{Prioritization model}
+\label{sec:scoring}
+
+Every CVE receives a risk score from 0 to 100:
+
+\begin{equation}
+\text{score} = 35\cdot\frac{\text{CVSS}}{10} + 25\cdot\text{EPSS} + 20\cdot\text{KEV} + 10\cdot\text{PoC} + 10\cdot\text{Client}
+\label{eq:score}
+\end{equation}
+
+where CVSS is the base severity (0 to 10), EPSS the exploitation probability (0 to 1), and KEV, PoC and Client are 1 when the CVE is known to be exploited, has a public GitHub PoC, or affects a product on the client watchlist, and 0 otherwise. A CVE scoring 70 or more is critical. The weights are initial values to be tuned during testing. Six alert rules build on this score (Table~\ref{tab:alerts}).
+
+\begin{table}[H]
+\centering
+\small
+\begin{tabularx}{\textwidth}{p{0.9cm}p{3.6cm}Lp{0.9cm}}
+\toprule
+\textbf{ID} & \textbf{Alert rule} & \textbf{Trigger} & \textbf{For} \\
+\midrule
+AL-1 & Critical CVE on client software & New CVE affecting a watchlist product with a score of 70 or more & Blue \\
+AL-2 & Exploitation confirmed & A watchlist CVE is added to KEV, or its EPSS rises above 0.5 & Blue \\
+AL-3 & New public exploit & A new GitHub repository mentions a CVE with a score of 50 or more & Both \\
+AL-4 & New offensive tool & A new repository matches tool keywords and gains 50 stars in 7 days & Red \\
+AL-5 & Leak mention & A monitored message mentions a watched domain with leak keywords & Blue \\
+AL-6 & Active IOC for a tracked malware & A new abuse.ch IOC belongs to a malware family linked to a watchlist CVE & Blue \\
+\bottomrule
+\end{tabularx}
+\caption{Alert rules}
+\label{tab:alerts}
+\end{table}
+
+%%%%%%%%%%%%%%%%%%%%%%%%%%%%
+\section{Project plan}
+\label{sec:plan}
+
+The work runs in six phases over nine weeks, from 9 November 2026 to a final demonstration planned for 11 January 2027 (Figure~\ref{fig:timeline}). Each phase ends with a working increment and an update of this report.
+
+\begin{figure}[H]
+  \centering
+  \includegraphics[width=0.95\textwidth]{figures/timeline.png}
+  \caption{Project schedule}
+  \label{fig:timeline}
+\end{figure}
+
+%%%%%%%%%%%%%%%%%%%%%%%%%%%%
+\section{Main risks}
+\label{sec:risks}
+
+\begin{table}[H]
+\centering
+\small
+\begin{tabularx}{\textwidth}{p{5cm}L}
+\toprule
+\textbf{Risk} & \textbf{Mitigation} \\
+\midrule
+API rate limits or key refusal & Free keys requested in week 1, caching, backoff, incremental polling \\
+NVD delays leave new CVEs without scores & Use the score supplied by the CVE Numbering Authority; flag unscored CVEs \\
+Telegram account limits or channel removal & Monitor more channels than needed; public forums as fallback \\
+Accidental collection of stolen data posted in a channel & The collector ignores all attachments and media \\
+Malicious PoC repositories & Metadata only; nothing is cloned or executed \\
+Not enough memory on the presentation laptop & Fixed JVM heap sizes; Kafka only if resources allow; test on the laptop at the end of every phase \\
+\bottomrule
+\end{tabularx}
+\caption{Main risks and mitigations}
+\label{tab:risks}
+\end{table}
+
+\section*{Conclusion}
+This chapter defined what the platform must do and within which limits. The next chapter reviews how threat intelligence is handled today and justifies the choice of the Elastic Stack.

@@ -1,0 +1,190 @@
+This chapter explains why threat intelligence has become a big data problem, introduces its key concepts and standards, compares the main platforms in use in 2026, and positions the project among them.
+
+%%%%%%%%%%%%%%%%%%%%%%%%%%%%
+\section{Threat intelligence as a big data problem}
+\label{sec:bigdata}
+
+Threat intelligence now meets every ``V'' of big data (Table~\ref{tab:vs}): too many sources, too fast, in too many formats, with too much noise to be read by hand.
+
+\begin{table}[H]
+\centering
+\small
+\begin{tabularx}{\textwidth}{p{1.8cm}LL}
+\toprule
+\textbf{V} & \textbf{Meaning for threat intelligence} & \textbf{Evidence} \\
+\midrule
+Volume & Tens of thousands of vulnerabilities a year, plus millions of indicators & More than 60,000 vulnerabilities projected for 2026 \cite{helpnet_nvd2026} \\
+Velocity & Exploits and leak announcements appear within hours of a disclosure & The NVD backlog passed 27,000 CVEs at the end of 2025 \cite{helpnet_nvd2026} \\
+Variety & APIs, RSS, JSON feeds, STIX bundles, free-text messages & Each source family uses a different format and access method \\
+Veracity & Sources are incomplete, delayed or hostile & 899 of 47,285 GitHub PoC repositories studied were malicious \cite{elyadmani_poc} \\
+Value & Value comes from linking a CVE to its exploit, its malware and its victims & Prioritization needs severity, exploitation and exposure together \\
+\bottomrule
+\end{tabularx}
+\caption{The five Vs of big data applied to threat intelligence}
+\label{tab:vs}
+\end{table}
+
+Research reflects the same shift from manual reading to automated pipelines. A 2021 survey of 64 studies on extracting threat intelligence from text proposes a six-step automated extraction pipeline, from collecting documents to producing structured intelligence \cite{rahman2021}.
+
+%%%%%%%%%%%%%%%%%%%%%%%%%%%%
+\section{Key concepts and standards}
+\label{sec:concepts}
+
+\begin{definition}
+Cyber threat intelligence is information about threats that has been collected, analyzed and put in context so that someone can act on it.
+\end{definition}
+
+\subsection{Levels of intelligence}
+
+Intelligence is usually divided into four levels, by audience and lifespan (Table~\ref{tab:levels}).
+
+\begin{table}[H]
+\centering
+\small
+\begin{tabularx}{\textwidth}{p{2.2cm}p{3.6cm}Lp{2.4cm}}
+\toprule
+\textbf{Level} & \textbf{Audience} & \textbf{Example} & \textbf{Lifespan} \\
+\midrule
+Strategic & Executives & Ransomware groups increasingly target the financial sector & Months to years \\
+Operational & Security managers, incident responders & A campaign exploiting a VPN flaw is under way this week & Weeks \\
+Tactical & SOC analysts, Red and Blue Teams & The group gains access with phishing, then uses a known loader & Months \\
+Technical & Firewalls, SIEMs & This IP address, domain or file hash is malicious & Hours to days \\
+\bottomrule
+\end{tabularx}
+\caption{Levels of threat intelligence}
+\label{tab:levels}
+\end{table}
+
+\subsection{Indicators versus behaviors}
+
+An indicator of compromise (IOC) is a concrete trace such as an IP address, a domain or a file hash; attackers can change it cheaply. Tactics, techniques and procedures (TTPs) describe how an attacker behaves; they are much harder to change, so detecting them hurts the attacker more. A useful platform links the two.
+
+\subsection{Standards used in the project}
+
+\begin{itemize}
+  \item \textbf{CVE and CVSS:} unique identifiers for vulnerabilities and a 0-to-10 severity score, published in the NVD \cite{nvd_api}.
+  \item \textbf{CISA KEV:} the catalog of vulnerabilities known to be exploited in the wild, available in JSON \cite{cisa_kev}.
+  \item \textbf{EPSS:} maintained by FIRST, a daily probability that a CVE will be exploited in the next 30 days \cite{crowdstrike_epss}.
+  \item \textbf{MITRE ATT\&CK:} the common catalogue of attacker tactics and techniques \cite{mitre_attack}.
+  \item \textbf{STIX 2.1 and TAXII 2.1:} the OASIS standards for structuring threat intelligence and transporting it between systems, approved on 10 June 2021 \cite{oasis_stix}.
+\end{itemize}
+
+%%%%%%%%%%%%%%%%%%%%%%%%%%%%
+\section{Reference model: the intelligence cycle}
+\label{sec:cycle}
+
+Every threat intelligence platform, open or commercial, implements the same six-stage intelligence cycle (Figure~\ref{fig:cycle}). Big data tools matter most in collection, processing and analysis, where volume and variety are highest. Analysis is where intelligence is created: collected data only becomes intelligence once it is linked and ranked.
+
+\begin{figure}[H]
+  \centering
+  \includegraphics[width=0.95\textwidth]{figures/intelligence_cycle.png}
+  \caption{The intelligence cycle and the tools used by the project at each stage}
+  \label{fig:cycle}
+\end{figure}
+
+%%%%%%%%%%%%%%%%%%%%%%%%%%%%
+\section{Existing solutions}
+\label{sec:solutions}
+
+Threat intelligence solutions fall into three groups: open platforms that store and share intelligence, community tools that collect one kind of source, and commercial services that sell finished intelligence.
+
+\subsection{Open-source platforms}
+
+\textbf{MISP.} Developed by CIRCL (Luxembourg) with a wide community since 2012, MISP is the reference platform for sharing indicators. It stores events and attributes, links matching values across events, classifies them with taxonomies and galaxies such as ATT\&CK, and synchronizes between organizations through feeds and a REST API \cite{misp_training}.
+
+\textbf{OpenCTI.} Developed by Filigran, OpenCTI organizes knowledge with a schema built on the STIX~2 standard, exposes a GraphQL API, and imports data through connectors, including one for MITRE ATT\&CK \cite{opencti_helpnet}. It focuses on modelling relationships between actors, campaigns, malware and indicators.
+
+\textbf{Elastic Stack.} Not a threat intelligence product as such, but widely used as the search and analytics layer under one. Elastic offers threat intelligence integrations for feeds such as abuse.ch \cite{elastic_forum_abusech}, and Elasticsearch provides fast full-text search and aggregations over millions of records.
+
+\subsection{Community collectors}
+
+\textbf{abuse.ch} publishes free IOC feeds: ThreatFox (indicators), URLhaus (malicious URLs), Feodo Tracker (botnet command-and-control servers) and MalwareBazaar (samples). Since 30 June 2025, every API call requires a free Auth-Key \cite{abusech_auth}.
+
+\textbf{PoC-in-GitHub} (nomi-sec) is a GitHub repository with more than 7,700 stars that automatically indexes exploit repositories by CVE. It is a raw feed with no vetting, so it can include malicious or duplicate repositories \cite{starlog_pocgithub}. It is the closest existing tool to the GitHub objective of the EY subject.
+
+\subsection{Commercial services}
+
+\textbf{Recorded Future} is one of the largest threat intelligence vendors, offering intelligence collected from the open, deep and dark web; Mastercard completed its acquisition on 20 December 2024 \cite{mastercard_rf}. Other vendors, such as Google Threat Intelligence (Mandiant) and CrowdStrike, sell intelligence produced by their own analysts, including leak monitoring under contract.
+
+%%%%%%%%%%%%%%%%%%%%%%%%%%%%
+\section{Comparative analysis}
+\label{sec:comparison}
+
+No existing open tool covers the four objectives of the EY subject on its own (Table~\ref{tab:comparison}). MISP and OpenCTI store and relate intelligence but do not crawl GitHub or Telegram, while collectors such as PoC-in-GitHub cover one source with no correlation or scoring.
+
+\begin{table}[H]
+\centering
+\scriptsize
+\begin{tabularx}{\textwidth}{p{2.3cm}LLLLLp{1.6cm}}
+\toprule
+\textbf{Solution} & \textbf{Main purpose} & \textbf{CVE tracking and prioritization} & \textbf{GitHub PoC discovery} & \textbf{Leak monitoring} & \textbf{IOC and ATT\&CK mapping} & \textbf{Cost} \\
+\midrule
+MISP & Share indicators between organizations & Partial, through feeds & No & No & Yes & Free \\
+OpenCTI & Model and relate threat knowledge & Partial, through connectors & Custom connectors & Custom connectors & Yes & Free; paid edition \\
+abuse.ch & Publish IOC feeds & No & No & No & Partial & Free with key \\
+PoC-in-GitHub & Index exploit repositories by CVE & No scoring & Yes & No & No & Free \\
+Commercial vendors & Sell finished intelligence & Yes & Yes & Yes, under contract & Yes & Subscription \\
+\textbf{This project} & Collect, correlate and prioritize & CVSS, EPSS, KEV, PoC, client exposure & Yes & Public text, synthetic logs & Yes & Free \\
+\bottomrule
+\end{tabularx}
+\caption{Comparison of threat intelligence solutions against the EY objectives}
+\label{tab:comparison}
+\end{table}
+
+The last row is the project's design target, not a measured result. Two conclusions follow. First, sharing platforms such as MISP and OpenCTI are strong at storing and relating intelligence but expect someone else to collect it. Second, the hard part of the EY subject is the collection and correlation of raw, fast-moving sources, which is where big data tools such as Logstash and Elasticsearch are strongest.
+
+%%%%%%%%%%%%%%%%%%%%%%%%%%%%
+\section{Collection and prioritization approaches}
+\label{sec:approaches}
+
+Each source family needs a different collection method and carries its own limits (Table~\ref{tab:collection}).
+
+\begin{table}[H]
+\centering
+\small
+\begin{tabularx}{\textwidth}{p{2.6cm}LLL}
+\toprule
+\textbf{Source family} & \textbf{Collection method} & \textbf{Main difficulty} & \textbf{Ethical and legal limit} \\
+\midrule
+CVEs and news & Official APIs and RSS feeds & NVD delays leave new CVEs unscored & None: public data intended for reuse \\
+GitHub & Search API: 30 requests per minute with a token, at most 1,000 results per search \cite{github_search} & Noise, duplicates, malicious PoCs & Never clone or run unvetted code \\
+Telegram and forums & Messaging APIs or crawling of public pages & Channels disappear; informal, multilingual text & Leaked files contain real people's data \\
+IOC feeds and ATT\&CK & Documented APIs and STIX bundles & Keeping indicators fresh & Respect the feeds' terms of use \\
+\bottomrule
+\end{tabularx}
+\caption{Collection approaches by source family}
+\label{tab:collection}
+\end{table}
+
+Prioritization methods range from the simplest to the richest: severity only (CVSS), which wastes effort on vulnerabilities that are never exploited; known exploitation (KEV), which is precise but only reacts after the fact; exploitation probability (EPSS), which predicts likely exploitation; and combined, context-aware scoring, which adds public exploit availability and the organization's own exposure. The project implements the last approach with the explicit formula of Equation~\eqref{eq:score}.
+
+%%%%%%%%%%%%%%%%%%%%%%%%%%%%
+\section{Current trends}
+\label{sec:trends}
+
+\begin{itemize}
+  \item \textbf{Fragile public vulnerability infrastructure.} In April 2025 the US government did not renew MITRE's contract to run the CVE program; CISA extended it at the last minute for 11 months, and CVE board members announced a CVE Foundation to secure its future \cite{register_cve2025}. In April 2026, NIST announced it would prioritize only the most critical CVEs in the NVD \cite{helpnet_nvd2026}.
+  \item \textbf{Infostealers as a service.} In May 2025, Microsoft, Europol, the US Department of Justice and industry partners disrupted Lumma Stealer, seizing or blocking about 2,300 domains \cite{microsoft_lumma2025}.
+  \item \textbf{Exploit-aware prioritization.} Teams move from CVSS alone to EPSS and KEV, because exploitation, not severity, decides urgency.
+  \item \textbf{Market consolidation.} Large companies absorb intelligence vendors, as Mastercard did with Recorded Future \cite{mastercard_rf}.
+  \item \textbf{Automation of analysis.} Research and vendors automate the extraction of TTPs and indicators from text \cite{rahman2021}.
+\end{itemize}
+
+%%%%%%%%%%%%%%%%%%%%%%%%%%%%
+\section{Positioning of the project}
+\label{sec:positioning}
+
+The project builds its own collection, correlation and scoring layer on the Elastic Stack instead of deploying MISP or OpenCTI, for five reasons:
+
+\begin{enumerate}
+  \item It covers the four EY objectives together, which no single open tool does.
+  \item It matches the course: Logstash, Elasticsearch and Kibana handle ingestion, normalization, search and dashboards \cite{course_bdf}.
+  \item It makes the big data pipeline explicit, from API polling to scored alerts.
+  \item It prioritizes rather than only collects, following the trends above.
+  \item It stays compatible with the ecosystem: STIX-inspired records and ATT\&CK identifiers allow a later export to OpenCTI or MISP.
+\end{enumerate}
+
+Its main limits compared with commercial services are the absence of human analysts, of dark web access under contract, and of automated TTP extraction from text, which are left as future work.
+
+\section*{Conclusion}
+Threat intelligence has become a big data problem, and existing open platforms answer its sharing side better than its collection side. An Elastic Stack-based platform fills that gap and fits both the course and the EY subject. The next chapters will describe its implementation, phase by phase.

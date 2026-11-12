@@ -1,3 +1,35 @@
-# One pipeline per source family (FR-10). Phase 1 starts with a test pipeline.
-- pipeline.id: heartbeat
-  path.config: "/usr/share/logstash/pipeline/heartbeat.conf"
+# One pipeline per source family (FR-10).
+# ecs_compatibility disabled: in ECS mode, codecs copy the whole raw response into
+# [event][original] of every event. After a split, each of the 1,779 KEV documents
+# carried the full 1.4 MB catalog (2.5 GB index). Disabled, each document stays small.
+# Pollers: Logstash downloads the data itself (http_poller input).
+- pipeline.id: kev
+  path.config: "/usr/share/logstash/pipeline/kev.conf"
+  pipeline.ecs_compatibility: disabled
+  pipeline.workers: 1
+- pipeline.id: abusech
+  path.config: "/usr/share/logstash/pipeline/abusech.conf"
+  pipeline.ecs_compatibility: disabled
+  pipeline.workers: 1
+- pipeline.id: news
+  path.config: "/usr/share/logstash/pipeline/news.conf"
+  pipeline.ecs_compatibility: disabled
+  pipeline.workers: 1
+
+# Receivers: the Python collectors send the data (http input).
+- pipeline.id: nvd
+  path.config: "/usr/share/logstash/pipeline/nvd.conf"
+  pipeline.ecs_compatibility: disabled
+  pipeline.workers: 2
+- pipeline.id: epss
+  path.config: "/usr/share/logstash/pipeline/epss.conf"
+  pipeline.ecs_compatibility: disabled
+  pipeline.workers: 2
+- pipeline.id: attack
+  path.config: "/usr/share/logstash/pipeline/attack.conf"
+  pipeline.ecs_compatibility: disabled
+  pipeline.workers: 1
+- pipeline.id: github
+  path.config: "/usr/share/logstash/pipeline/github.conf"
+  pipeline.ecs_compatibility: disabled
+  pipeline.workers: 1

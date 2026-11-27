@@ -8,7 +8,7 @@ from common import get_logger, http_session, load_state, save_state, send_to_log
 
 URL = ("https://raw.githubusercontent.com/mitre-attack/attack-stix-data/"
        "master/enterprise-attack/enterprise-attack.json")
-KEEP_TYPES = {"x-mitre-tactic", "attack-pattern", "intrusion-set", "malware", "tool", "relationship"}
+KEEP_TYPES = {"x-mitre-tactic", "attack-pattern", "intrusion-set", "malware", "tool", "campaign", "relationship"}
 KEEP_RELATIONSHIPS = {"uses", "subtechnique-of"}
 LOGSTASH_PORT = 5013
 

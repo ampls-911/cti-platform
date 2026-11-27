@@ -1,4 +1,4 @@
-This chapter explains why threat intelligence has become a big data problem, introduces its key concepts and standards, compares the main platforms in use in 2026, and positions the project among them.
+This chapter explains why threat intelligence has become a big data problem, introduces its key concepts and standards, compares the main platforms in use in 2026, compares the methodologies of academic work on the same problem, and positions the project among them.
 
 %%%%%%%%%%%%%%%%%%%%%%%%%%%%
 \section{Threat intelligence as a big data problem}
@@ -159,6 +159,80 @@ IOC feeds and ATT\&CK & Documented APIs and STIX bundles & Keeping indicators fr
 Prioritization methods range from the simplest to the richest: severity only (CVSS), which wastes effort on vulnerabilities that are never exploited; known exploitation (KEV), which is precise but only reacts after the fact; exploitation probability (EPSS), which predicts likely exploitation; and combined, context-aware scoring, which adds public exploit availability and the organization's own exposure. The project implements the last approach with the explicit formula of Equation~\eqref{eq:score}.
 
 %%%%%%%%%%%%%%%%%%%%%%%%%%%%
+\section{Academic work: methodologies compared}
+\label{sec:academic}
+
+The platforms above describe what tools exist; research shows how threat intelligence pipelines are designed and, above all, how they are evaluated. Twelve studies were reviewed. None builds the complete platform targeted by this project: each one covers one or two of its source families or one stage of its pipeline in depth. They are grouped below by the problem they address, then compared on a common grid (Table~\ref{tab:academic}).
+
+\subsection{Multi-source collection platforms}
+
+Two systems are architecturally close to this project. \textbf{inTIME} \cite{koloveas2021intime} gathers threat data from the clear, social, deep and dark web with focused crawlers based on the ACHE crawler, including Tor crawling, and from structured feeds such as the NVD. Machine learning decides which pages are relevant (SVM or Random Forest), spaCy-based named entity recognition extracts products and organizations, and a suggestion engine proposes CPE product identifiers for free text that does not mention CVE identifiers, which analysts then confirm. Structured intelligence is stored in MISP. The authors present their evaluation as a proof of concept.
+
+\textbf{TSTEM} \cite{balasubramanian2024tstem} collects from the Twitter stream, clear-web sites and Tor sites, and runs on a stack very similar to ours: Kafka for streaming, the ELK stack for indexing and dashboards, and Docker containers. Relevance is decided by transformer models (BERT for tweets, Longformer for web pages) and indicators are extracted by a named entity recognition model combined with a rule-based extractor. In a three-day crawl of 1,254,925 pages it found 15,361 relevant pages and 163 indicators, of which 69 were confirmed against VirusTotal and AlienVault; the authors note that the web crawlers performed poorly at finding indicators and that the recognition of vulnerabilities as entities was weak (F1 of 0.48).
+
+\subsection{Mining underground sources}
+
+\textbf{Nunes et al.} \cite{nunes2016darknet} crawled 27 darknet markets and 21 hacker forums with one crawler per site and trained classifiers to separate hacking-related products and posts from the rest. Because labeling is expensive, they labeled only 25\% of the data and used semi-supervised co-training, which raised recall on markets from 87\% to 92\% at 82\% precision. The system produced about 305 threat warnings per week and detected 16 zero-day exploits for sale in four weeks.
+
+Two recent studies apply the same idea to Telegram. \textbf{Arikkat et al.} \cite{arikkat2025telegram} selected 12 public channels out of about 150 candidates using five explicit criteria, collected 145,349 messages with the official API through Telethon (the library used in this project), filtered them with a BERT classifier trained on 9,009 manually labeled messages (F1 of 0.97), and extracted indicators with regular expressions before verifying them with VirusTotal and the NVD. \textbf{DarkGram} \cite{roy2025darkgram}, published at USENIX Security 2025, studied 339 cybercriminal channels with more than 23.8 million subscribers in total. Its ethical protocol is directly relevant: the authors did not download credential payloads and worked from metadata and file names, removed personal information, did not interact with criminals, and reported channels to Telegram.
+
+\subsection{Exploit prediction and prioritization}
+
+A second line of research asks which vulnerabilities will actually be exploited. \textbf{Sabottke et al.} \cite{sabottke2015twitter} built an exploit detector from Twitter discussions of vulnerabilities, and analyzed, with an explicit threat model, how adversaries could manipulate such a detector by posting misleading tweets. \textbf{Almukaynizi et al.} \cite{almukaynizi2017proactive} combined the NVD, Exploit-DB, the Zero Day Initiative and dark web mentions of 12,598 CVEs, with attack signatures as ground truth; only about 2.4\% of the vulnerabilities were exploited, and dark web mentions gave the most precise signal (precision 0.67). They trained on the oldest 70\% of the vulnerabilities and tested on the newest 30\%, so that future events could not leak into the training data. \textbf{De Sousa et al.} \cite{desousa2020evaluating} later showed how sensitive such results are to the evaluation itself: relying on a single vendor's ground truth lowered the F-score from 0.37 to 0.20, and a model trained on one year performed much worse on the next one.
+
+The \textbf{EPSS} model used by this project comes from this research line. Its first version \cite{jacobs2019epss} was a logistic regression on 16 public features, trained on 25,159 CVEs; it needed about 61\% less remediation effort than CVSS for the same coverage. The third version \cite{jacobs2023epss} uses gradient-boosted trees on 1,477 features from about 17 sources, including GitHub and CISA KEV, and reaches a precision-recall AUC of 0.78, against 0.05 for the CVSS base score. Its authors also warn that multiplying CVSS by EPSS is mathematically unsound, because severity and exploitation likelihood measure different things.
+
+\subsection{Timing of public signals}
+
+\textbf{Horawalavithana et al.} \cite{horawalavithana2019mentions} studied CVE mentions on Reddit, Twitter and GitHub. 17\% of the CVEs discussed on Twitter and 51\% of those discussed on Reddit were mentioned before their NVD publication, while most GitHub activity followed public disclosure, sometimes by months. \textbf{El Yadmani et al.} \cite{elyadmani_poc} examined 47,285 GitHub proof-of-concept repositories and found 899 malicious ones, which shows that a GitHub exploit feed must be treated as untrusted data.
+
+\subsection{Methodological comparison}
+
+\begin{table}[H]
+\centering
+\scriptsize
+\begin{tabularx}{\textwidth}{p{2.1cm}p{2.5cm}LLp{1.9cm}L}
+\toprule
+\textbf{Work} & \textbf{Sources} & \textbf{Collection and filtering} & \textbf{Linking and prioritization} & \textbf{Storage} & \textbf{Evaluation} \\
+\midrule
+inTIME (2021) & Clear, social, deep, dark web; NVD & Focused crawlers (ACHE, Tor); SVM or Random Forest relevance; NER & CPE suggestions confirmed by analysts; MISP correlation & MongoDB, MISP & Proof of concept, no benchmark \\
+TSTEM (2024) & Twitter, clear web, Tor & Stream API, Scrapy crawlers; BERT and Longformer relevance; NER + rules for IOCs & IOC extraction only & Kafka, ELK, Docker & Classifier F1; 3-day crawl; IOCs checked on VirusTotal \\
+Nunes et al. (2016) & 27 dark markets, 21 forums & One crawler per site; semi-supervised classification & Relevance only & Relational database & Precision and recall on labeled data; zero-days found \\
+Arikkat et al. (2025) & 12 Telegram channels & Telethon; BERT relevance on 9,009 labeled messages & Regex IOCs verified on VirusTotal and NVD & Dataset & F1 on held-out test set \\
+DarkGram (2025) & 339 Telegram channels & Telegram API, polling every 10 min; BERT on 3,390 labeled posts & Category analysis & Dataset & Manual labels; takedown follow-up \\
+Almukaynizi et al. (2017) & NVD, Exploit-DB, ZDI, dark web & Existing feeds and crawler & Random Forest exploit prediction & Not central & Temporal 70/30 split; attack signatures as ground truth \\
+EPSS v3 (2023) & About 17 sources, 1,477 features & Commercial and public feeds & Gradient-boosted exploit probability & Not central & Precision-recall AUC, efficiency, coverage \\
+Horawalavithana et al. (2019) & Reddit, Twitter, GitHub & Regex CVE matching & Timing of mentions vs NVD & Not central & Lead time; prediction of GitHub activity \\
+\midrule
+\textbf{This project} & NVD, KEV, EPSS, news, GitHub, Telegram, abuse.ch, ATT\&CK & Official APIs and feeds; Logstash and Python; rules and keywords & Rule-based links on CVE IDs; explainable weighted score using EPSS & Elasticsearch & To be defined (see below) \\
+\bottomrule
+\end{tabularx}
+\caption{Methodologies of academic threat intelligence systems compared with this project}
+\label{tab:academic}
+\end{table}
+
+Four differences stand out.
+
+\begin{enumerate}
+  \item \textbf{Integration.} Research systems go deep on one source family or one question. This project is wider and shallower: it integrates vulnerability, exploit, leak and indicator sources in one knowledge base. Its contribution is therefore the integration and correlation, not a new detection model.
+  \item \textbf{Rules instead of trained classifiers.} Systems that crawl the open web or Telegram need machine learning to decide which content is relevant, because most of what they collect is noise. Most of this project's sources are structured feeds where every record is relevant by construction, so rules are sufficient and remain explainable. The exceptions are GitHub and Telegram, where keyword rules will let noise through; this is the part of the project where the relevance filtering of TSTEM, Arikkat et al. and DarkGram is most relevant.
+  \item \textbf{Reuse of a validated model.} Rather than training its own exploit predictor, the project reuses EPSS, which the literature shows is far more efficient than CVSS. Its risk score adds context that EPSS does not have (public exploit, known exploitation, client exposure), but, following the EPSS authors' warning, it must be presented as an engineering heuristic for ranking, not as a probability.
+  \item \textbf{Evaluation.} Every study reviewed measures its results: precision and recall on labeled data, temporal splits, comparison against a ground truth, or lead time. The project specification defines functional acceptance criteria but no measure of quality. This is the main gap the literature reveals.
+\end{enumerate}
+
+\subsection{Lessons applied to the project}
+
+Three evaluation methods from the literature can be added to the testing phase without changing the architecture:
+
+\begin{itemize}
+  \item \textbf{Precision of the GitHub and Telegram filters}, measured on a manually labeled sample (for example 200 repositories and 200 messages), as done by Nunes et al., Arikkat et al. and DarkGram.
+  \item \textbf{Ranking quality of the risk score}, measured against CISA KEV as ground truth with a temporal split, as recommended by Almukaynizi et al. and De Sousa et al.: the score is computed without the KEV term at a cut-off date, and the CVEs added to KEV afterwards show whether they had been ranked high.
+  \item \textbf{Lead time}, as in Horawalavithana et al.: for the CVEs added to KEV during the project, the delay between the first GitHub proof of concept collected by the platform and the KEV addition.
+\end{itemize}
+
+The literature also supports one design decision already taken: DarkGram, a peer-reviewed study of Telegram, deliberately avoided downloading credential payloads, which is the same restriction this project applies to infostealer logs.
+
+%%%%%%%%%%%%%%%%%%%%%%%%%%%%
 \section{Current trends}
 \label{sec:trends}
 
@@ -184,7 +258,7 @@ The project builds its own collection, correlation and scoring layer on the Elas
   \item It stays compatible with the ecosystem: STIX-inspired records and ATT\&CK identifiers allow a later export to OpenCTI or MISP.
 \end{enumerate}
 
-Its main limits compared with commercial services are the absence of human analysts, of dark web access under contract, and of automated TTP extraction from text, which are left as future work.
+Its main limits compared with commercial services are the absence of human analysts, of dark web access under contract, and of automated TTP extraction from text, which are left as future work. Compared with academic systems (Section~\ref{sec:academic}), it does not train its own relevance or exploit-prediction models; its contribution is the integration of heterogeneous sources and an explainable prioritization, which it must evaluate with the methods adopted from the literature.
 
 \section*{Conclusion}
-Threat intelligence has become a big data problem, and existing open platforms answer its sharing side better than its collection side. An Elastic Stack-based platform fills that gap and fits both the course and the EY subject. The next chapters will describe its implementation, phase by phase.
+Threat intelligence has become a big data problem. Existing open platforms answer its sharing side better than its collection side, and academic systems study single sources or single questions in depth. An Elastic Stack-based platform that integrates the sources and ranks them explainably fills that gap and fits both the course and the EY subject, provided that its results are measured as rigorously as in the research reviewed. The next chapters describe its implementation, phase by phase.

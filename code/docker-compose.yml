@@ -49,8 +49,10 @@ services:
     container_name: cti-logstash
     environment:
       LS_JAVA_OPTS: -Xms1g -Xmx1g
-      CONFIG_RELOAD_AUTOMATIC: "true"       # reload pipelines when a .conf file changes
-      CONFIG_RELOAD_INTERVAL: 3s
+      # No automatic reload: reloading several pipelines at once left them broken
+      # (elasticsearch output "script_type => nil"). After editing a .conf file,
+      # recreate the container: docker compose up -d --force-recreate logstash
+      CONFIG_RELOAD_AUTOMATIC: "false"
       XPACK_MONITORING_ENABLED: "false"
     env_file:
       - .env                                # API keys, readable as ${NVD_API_KEY} in pipelines

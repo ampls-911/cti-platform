@@ -33,3 +33,7 @@
   path.config: "/usr/share/logstash/pipeline/github.conf"
   pipeline.ecs_compatibility: disabled
   pipeline.workers: 1
+- pipeline.id: leaks
+  path.config: "/usr/share/logstash/pipeline/leaks.conf"
+  pipeline.ecs_compatibility: disabled
+  pipeline.workers: 1

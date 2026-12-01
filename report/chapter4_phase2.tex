@@ -1,0 +1,107 @@
+\sloppy
+This chapter reports the second phase: mapping the raw records of phase~1 to a common schema, so that records from different sources can be linked together (requirements FR-10 to FR-15).
+
+%%%%%%%%%%%%%%%%%%%%%%%%%%%%
+\section{Common schema}
+\label{sec:schema}
+
+At the end of phase~1, the same information had a different name in every index: a CVE identifier was \texttt{cveID} in KEV, \texttt{id} in NVD and \texttt{cve} in EPSS, and it appeared only inside free text in GitHub repositories and news articles.
+
+The schema follows the \textbf{Elastic Common Schema} (ECS) where it defines a suitable field (\texttt{vulnerability.*}, \texttt{threat.indicator.*}, \texttt{threat.technique.*}, \dots); other fields go under a project namespace \texttt{cti.*}. Normalization only adds fields: the raw record is kept under the source name (\texttt{nvd.*}, \texttt{kev.*}, \dots), so it can always be checked or reprocessed. Table~\ref{tab:schema} lists the main fields.
+
+\begin{table}[H]
+\centering
+\small
+\begin{tabularx}{\textwidth}{p{4.8cm}L}
+\toprule
+\textbf{Field} & \textbf{Meaning} \\
+\midrule
+\texttt{vulnerability.id} & CVE identifiers of the record: the \textbf{join key} between sources \\
+\texttt{vulnerability.score.base}, \texttt{.severity} & CVSS score and severity (NVD) \\
+\texttt{cti.affected.vendor}, \texttt{.product} & Affected products, normalized for watchlist matching (NVD, KEV) \\
+\texttt{threat.indicator.*} & Type and value of an indicator of compromise (abuse.ch) \\
+\texttt{threat.technique.*}, \texttt{threat.group.*} & ATT\&CK techniques and threat groups \\
+\texttt{threat.software.name} & Malware family or tool (abuse.ch, ATT\&CK) \\
+\texttt{cti.source} & Source of the record \\
+\texttt{@timestamp} & When the source recorded the information \\
+\texttt{event.created} & When the platform collected it \\
+\bottomrule
+\end{tabularx}
+\caption{Main fields of the common schema}
+\label{tab:schema}
+\end{table}
+
+The two dates have different roles: \texttt{@timestamp} places a record on the real-world timeline (publication of a CVE, addition to KEV, creation of a repository), while \texttt{event.created} records when the platform read it. Their difference measures the platform's delay.
+
+%%%%%%%%%%%%%%%%%%%%%%%%%%%%
+\section{Normalization}
+\label{sec:normalization}
+
+Each Logstash pipeline maps its source to the schema in a \texttt{ruby} filter. The main choices are:
+\begin{itemize}
+  \item \textbf{One CVSS score per CVE.} NVD can provide several scores; the pipeline keeps the newest CVSS version, preferring NIST's score over the vendor's.
+  \item \textbf{Comparable product names.} KEV writes ``Palo Alto Networks'' while NVD's CPE names write \texttt{paloaltonetworks}. Both are converted to lower case without punctuation, so they match.
+  \item \textbf{One indicator format.} The three abuse.ch feeds are mapped to the ECS indicator fields, with a standard type (IP address, domain, URL or file hash).
+  \item \textbf{CVE extraction from text.} GitHub, news and ATT\&CK records have no CVE field, so CVE identifiers are extracted from their text with a regular expression. A malformed repository tag (\texttt{cve-2026-2026-119977}) was first misread as CVE-2026-2026; the expression now rejects an identifier followed by more digits.
+\end{itemize}
+
+%%%%%%%%%%%%%%%%%%%%%%%%%%%%
+\section{Results}
+\label{sec:results}
+
+All indices were collected again with the new pipelines (Table~\ref{tab:p2indices}). Six of the seven are now linked through \texttt{vulnerability.id}; the indicators of compromise will be linked through the malware family in phase~3.
+
+\begin{table}[H]
+\centering
+\small
+\begin{tabular}{lr}
+\toprule
+\textbf{Index} & \textbf{Documents} \\
+\midrule
+cti-epss & 413,377 \\
+cti-cves & 33,071 \\
+cti-attack & 21,254 \\
+cti-iocs & 2,371 \\
+cti-kev & 1,805 \\
+cti-exploits & 1,264 \\
+cti-news & 75 \\
+\bottomrule
+\end{tabular}
+\caption{Knowledge base at the end of phase 2 (27 November 2026)}
+\label{tab:p2indices}
+\end{table}
+
+\textbf{Example.} A single query on \texttt{vulnerability.id} follows CVE-2026-132165, a remote code execution vulnerability in the Drupal installer, through five sources (Table~\ref{tab:drupal}).
+
+\begin{table}[H]
+\centering
+\small
+\begin{tabularx}{\textwidth}{p{2.3cm}p{2.3cm}L}
+\toprule
+\textbf{Date (2026)} & \textbf{Source} & \textbf{Information} \\
+\midrule
+20--26 Nov. & GitHub & 6 repositories (proofs of concept, scanners) \\
+24 Nov. & CISA KEV & Exploitation confirmed \\
+25--26 Nov. & News & 2 articles on active exploitation \\
+26 Nov. & NVD & Record published, not yet analysed: no CVSS score \\
+26 Nov. & EPSS & Score 0.11 (96.6th percentile) \\
+\bottomrule
+\end{tabularx}
+\caption{CVE-2026-132165 across the knowledge base}
+\label{tab:drupal}
+\end{table}
+
+The example shows why the sources must be combined: NVD published the record two days after CISA confirmed exploitation and still gave no severity score, and the EPSS prediction was low for a vulnerability already exploited.
+
+%%%%%%%%%%%%%%%%%%%%%%%%%%%%
+\section{Problems encountered}
+\label{sec:p2problems}
+
+\begin{itemize}
+  \item \textbf{Automatic reload.} Reloading several Logstash pipelines at once left five of them broken, without any alert. Automatic reload was disabled; the container is now recreated after a change.
+  \item \textbf{API key in error records.} Logstash stores the headers of failed requests, including the abuse.ch key. The headers are now removed before storage, and the key was replaced. A script (\texttt{check\_keys.py}) checks that every key is valid without displaying it.
+  \item \textbf{Query size.} An aggregation over all CVEs of the EPSS index exceeded Elasticsearch's memory limit and was stopped by its circuit breaker. Correlation queries are limited to the indices that carry a signal (KEV, GitHub, news, ATT\&CK).
+\end{itemize}
+
+\section*{Conclusion}
+Phase~2 links the sources through a common schema: one query now shows a vulnerability's description, exploitation status, public code, news coverage and exploitation probability. Phase~3 will add index templates, the link between indicators and ATT\&CK, the client watchlist and the risk score.

@@ -1,0 +1,320 @@
+{
+  "_meta": {
+    "description": "Common schema of the CTI platform (phase 3): explicit types for the normalized fields of every cti-* index",
+    "version": 2
+  },
+  "template": {
+    "settings": {
+      "number_of_shards": 1,
+      "number_of_replicas": 0
+    },
+    "mappings": {
+      "dynamic_templates": [
+        {
+          "cti_strings_as_keywords": {
+            "path_match": "cti.*",
+            "match_mapping_type": "string",
+            "mapping": {
+              "type": "keyword",
+              "ignore_above": 4096
+            }
+          }
+        },
+        {
+          "threat_strings_as_keywords": {
+            "path_match": "threat.*",
+            "match_mapping_type": "string",
+            "mapping": {
+              "type": "keyword",
+              "ignore_above": 4096
+            }
+          }
+        }
+      ],
+      "properties": {
+        "@timestamp": {
+          "type": "date"
+        },
+        "event": {
+          "properties": {
+            "created": {
+              "type": "date"
+            }
+          }
+        },
+        "vulnerability": {
+          "properties": {
+            "id": {
+              "type": "keyword"
+            },
+            "description": {
+              "type": "text"
+            },
+            "reference": {
+              "type": "keyword"
+            },
+            "classification": {
+              "type": "keyword"
+            },
+            "severity": {
+              "type": "keyword"
+            },
+            "score": {
+              "properties": {
+                "base": {
+                  "type": "float"
+                },
+                "version": {
+                  "type": "keyword"
+                }
+              }
+            }
+          }
+        },
+        "threat": {
+          "properties": {
+            "indicator": {
+              "properties": {
+                "ip": {
+                  "type": "ip"
+                },
+                "port": {
+                  "type": "integer"
+                },
+                "first_seen": {
+                  "type": "date"
+                },
+                "description": {
+                  "type": "text"
+                },
+                "as": {
+                  "properties": {
+                    "number": {
+                      "type": "long"
+                    }
+                  }
+                }
+              }
+            }
+          }
+        },
+        "epss": {
+          "properties": {
+            "cve_id": {
+              "type": "keyword"
+            },
+            "score": {
+              "type": "float"
+            },
+            "percentile": {
+              "type": "float"
+            },
+            "model_version": {
+              "type": "keyword"
+            },
+            "score_date": {
+              "type": "date",
+              "format": "yyyy-MM-dd'T'HH:mm:ssZ||strict_date_optional_time"
+            }
+          }
+        },
+        "kev": {
+          "properties": {
+            "cveID": {
+              "type": "keyword"
+            },
+            "vendorProject": {
+              "type": "keyword"
+            },
+            "product": {
+              "type": "keyword"
+            },
+            "dateAdded": {
+              "type": "date",
+              "format": "yyyy-MM-dd"
+            },
+            "dueDate": {
+              "type": "date",
+              "format": "yyyy-MM-dd"
+            },
+            "knownRansomwareCampaignUse": {
+              "type": "keyword"
+            },
+            "shortDescription": {
+              "type": "text"
+            },
+            "requiredAction": {
+              "type": "text"
+            },
+            "notes": {
+              "type": "text"
+            }
+          }
+        },
+        "github": {
+          "properties": {
+            "repo_id": {
+              "type": "long"
+            },
+            "full_name": {
+              "type": "keyword"
+            },
+            "html_url": {
+              "type": "keyword"
+            },
+            "description": {
+              "type": "text"
+            },
+            "topics": {
+              "type": "keyword"
+            },
+            "language": {
+              "type": "keyword"
+            },
+            "owner": {
+              "type": "keyword"
+            },
+            "fork": {
+              "type": "boolean"
+            },
+            "stars": {
+              "type": "integer"
+            },
+            "forks": {
+              "type": "integer"
+            },
+            "created_at": {
+              "type": "date"
+            },
+            "updated_at": {
+              "type": "date"
+            },
+            "pushed_at": {
+              "type": "date"
+            },
+            "matched_query": {
+              "type": "keyword"
+            }
+          }
+        },
+        "cti": {
+          "properties": {
+            "risk": {
+              "properties": {
+                "score": {
+                  "type": "float"
+                },
+                "level": {
+                  "type": "keyword"
+                },
+                "cvss_missing": {
+                  "type": "boolean"
+                },
+                "epss": {
+                  "type": "float"
+                },
+                "epss_percentile": {
+                  "type": "float"
+                },
+                "kev": {
+                  "type": "boolean"
+                },
+                "kev_date": {
+                  "type": "date"
+                },
+                "ransomware": {
+                  "type": "boolean"
+                },
+                "poc_owners": {
+                  "type": "integer"
+                },
+                "poc_repos": {
+                  "type": "integer"
+                },
+                "news_count": {
+                  "type": "integer"
+                },
+                "attack_count": {
+                  "type": "integer"
+                },
+                "published": {
+                  "type": "date"
+                },
+                "nvd_status": {
+                  "type": "keyword"
+                },
+                "components": {
+                  "properties": {
+                    "cvss": {
+                      "type": "float"
+                    },
+                    "epss": {
+                      "type": "float"
+                    },
+                    "kev": {
+                      "type": "float"
+                    },
+                    "poc": {
+                      "type": "float"
+                    },
+                    "client": {
+                      "type": "float"
+                    }
+                  }
+                }
+              }
+            },
+            "alert": {
+              "properties": {
+                "message": {
+                  "type": "text"
+                }
+              }
+            },
+            "health": {
+              "properties": {
+                "ok": {
+                  "type": "boolean"
+                },
+                "newest": {
+                  "type": "date"
+                },
+                "age_hours": {
+                  "type": "float"
+                },
+                "max_age_hours": {
+                  "type": "float"
+                },
+                "documents": {
+                  "type": "long"
+                }
+              }
+            },
+            "leak": {
+              "properties": {
+                "text": {
+                  "type": "text"
+                },
+                "keyword_match": {
+                  "type": "boolean"
+                },
+                "domains": {
+                  "type": "keyword"
+                },
+                "posted": {
+                  "type": "date"
+                },
+                "credential_count": {
+                  "type": "integer"
+                },
+                "message_id": {
+                  "type": "long"
+                }
+              }
+            }
+          }
+        }
+      }
+    }
+  }
+}

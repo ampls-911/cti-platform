@@ -1,0 +1,8 @@
+{
+  "_meta": {
+    "description": "Applied to every cti-* index when it is created"
+  },
+  "index_patterns": ["cti-*"],
+  "priority": 200,
+  "composed_of": ["cti-common"]
+}

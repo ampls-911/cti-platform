@@ -1,5 +1,5 @@
 # Cyber Threat Intelligence Platform - Elastic Stack 8.17.0
-# Phase 1: core stack (Elasticsearch, Kibana, Logstash) + Python collectors
+# Core stack (Elasticsearch, Kibana, Logstash), Python collectors, and a one-shot template setup job
 
 name: cti-platform
 
@@ -44,6 +44,37 @@ services:
       start_period: 60s
     restart: unless-stopped
 
+  es-setup:
+    # One-shot job: installs the index templates (elasticsearch/templates), then exits.
+    # Logstash starts only after it succeeded, so no index is created without its template.
+    build: ./collectors
+    image: cti-collectors:1.0
+    container_name: cti-es-setup
+    command: ["python", "setup_es.py"]
+    environment:
+      ELASTICSEARCH_URL: http://elasticsearch:9200
+      TEMPLATE_DIR: /templates
+    volumes:
+      - ./elasticsearch/templates:/templates:ro
+    depends_on:
+      elasticsearch:
+        condition: service_healthy
+    restart: "no"
+
+  kibana-setup:
+    # One-shot job: creates the data views and the Blue/Red Team dashboards, then exits.
+    image: cti-collectors:1.0
+    container_name: cti-kibana-setup
+    command: ["python", "kibana_setup.py"]
+    environment:
+      KIBANA_URL: http://kibana:5601
+    depends_on:
+      kibana:
+        condition: service_healthy
+      es-setup:
+        condition: service_completed_successfully   # also guarantees the image is built
+    restart: "no"
+
   logstash:
     image: docker.elastic.co/logstash/logstash:8.17.0
     container_name: cti-logstash
@@ -65,6 +96,8 @@ services:
     depends_on:
       elasticsearch:
         condition: service_healthy
+      es-setup:
+        condition: service_completed_successfully   # templates installed first
     restart: unless-stopped
 
   collectors:
@@ -75,9 +108,12 @@ services:
       - .env
     environment:
       LOGSTASH_HOST: logstash               # the collectors send their data to Logstash
+      ELASTICSEARCH_URL: http://elasticsearch:9200   # the analyzer reads and writes results directly
       NVD_FIRST_RUN_DAYS: "30"              # first NVD load: CVEs modified in the last 30 days
     volumes:
       - collectors-state:/state             # checkpoints: where each collector stopped
+      - ./watchlist:/watchlist:ro           # client watchlist (fictional clients)
+      - ./telegram:/telegram:ro             # list of monitored public Telegram channels
     depends_on:
       - logstash
     restart: unless-stopped

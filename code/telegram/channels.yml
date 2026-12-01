@@ -1,0 +1,9 @@
+# Public Telegram channels monitored by the collector (FR-05).
+# Rules: PUBLIC channels only (a t.me/<name> link that opens without joining), chosen with
+# the supervisor. No private group, no invitation link, no interaction with anyone.
+# Only message text is collected; files and media are ignored.
+#
+# Write the channel usernames, without the t.me/ prefix, for example:
+#   channels:
+#     - some_public_channel
+channels: []

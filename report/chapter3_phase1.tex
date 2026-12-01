@@ -55,7 +55,7 @@ The stack is described in a single \texttt{docker-compose.yml} file, derived fro
 \midrule
 cti-elasticsearch & elasticsearch:8.17.0 & Single node; fixed 1~GB heap; data in a named volume \\
 cti-kibana & kibana:8.17.0 & Starts only once Elasticsearch is healthy \\
-cti-logstash & logstash:8.17.0 & 1~GB heap; one pipeline per source; automatic reload of pipeline files every 3~seconds \\
+cti-logstash & logstash:8.17.0 & 1~GB heap; one pipeline per source; automatic reload of pipeline files every 3~seconds (disabled in phase~2, see Section~\ref{sec:p2problems}) \\
 cti-collectors & built from \texttt{python:3.12.16-slim} & Python collectors; runs as a non-root user; checkpoints in a named volume \\
 \bottomrule
 \end{tabularx}
@@ -77,7 +77,6 @@ The first start downloaded about 2~GB of images in 6 to 8 minutes. Once the imag
 \label{sec:collection}
 
 Two collection methods are used, depending on how complex each source is (Table~\ref{tab:pipelines}):
-
 \begin{itemize}
   \item \textbf{Pollers.} For sources that are a single URL to download, Logstash fetches the data itself with its \texttt{http\_poller} input, on a schedule.
   \item \textbf{Receivers.} For sources that need paging, decompression or rate-limit handling, a Python collector fetches the data and sends it to a Logstash \texttt{http} input as JSON arrays.

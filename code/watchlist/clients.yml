@@ -1,0 +1,36 @@
+# Client watchlist (FR-19). The clients are FICTIONAL: they exist only to demonstrate the alerts.
+#
+# products: what each client runs. "vendor" alone matches every product of that vendor;
+#           "vendor" + "product" matches that product only.
+#           Names are compared after normalization (lower case, letters and digits only),
+#           so "Palo Alto Networks" / "paloaltonetworks" and "PAN-OS" / "pan-os" all match.
+#           Use the names of the NVD CPE dictionary (https://nvd.nist.gov/products/cpe/search).
+# domains:  the client's domains, searched in leak messages (AL-5).
+#           Reserved .example domains: they cannot belong to a real organization.
+
+clients:
+  - name: Client A (banking)
+    domains: [client-a.example]
+    products:
+      - { vendor: fortinet, product: fortios }
+      - { vendor: paloaltonetworks, product: pan-os }
+      - { vendor: microsoft, product: exchange_server }
+      - { vendor: ivanti, product: connect_secure }
+      - { vendor: citrix, product: netscaler_application_delivery_controller }
+
+  - name: Client B (e-commerce)
+    domains: [client-b.example, shop.client-b.example]
+    products:
+      - { vendor: drupal, product: drupal }
+      - { vendor: wordpress, product: wordpress }
+      - { vendor: php, product: php }
+      - { vendor: f5, product: nginx }
+      - { vendor: gitlab }
+
+  - name: Client C (telecom)
+    domains: [client-c.example]
+    products:
+      - { vendor: cisco, product: ios_xe }
+      - { vendor: juniper, product: junos }
+      - { vendor: openbsd, product: openssh }
+      - { vendor: vmware, product: esxi }

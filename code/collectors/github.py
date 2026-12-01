@@ -14,7 +14,7 @@ from common import get_logger, http_session, load_state, save_state, send_to_log
 
 API = "https://api.github.com/search/repositories"
 SLEEP_SECONDS = 2.5
-FIRST_RUN_DAYS = 7
+WINDOW_DAYS = 7          # search window, refreshed on every run
 LOGSTASH_PORT = 5014
 
 # {since} is replaced by the start of the search window
@@ -84,10 +84,10 @@ def run():
                             "X-GitHub-Api-Version": "2022-11-28"})
     state = load_state("github")
     now = datetime.now(timezone.utc)
-    if "last_run" in state:
-        since = datetime.fromisoformat(state["last_run"]) - timedelta(hours=1)  # overlap
-    else:
-        since = now - timedelta(days=FIRST_RUN_DAYS)
+    # Phase 3: always search the last 7 days, not only since the last run. Repositories
+    # found again are updated (same id), so their star counts stay current: alert AL-4
+    # needs the stars gained by a new tool within 7 days.
+    since = now - timedelta(days=WINDOW_DAYS)
     since_str = since.strftime("%Y-%m-%dT%H:%M:%SZ")
 
     docs = {}

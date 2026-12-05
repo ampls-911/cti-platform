@@ -81,7 +81,7 @@ def run():
         start = end
 
 
-# --- Phase 3: on-demand enrichment (FR-14) ---------------------------------------------
+# --- On-demand enrichment (FR-14) ---------------------------------------------------------
 # A CVE that is exploited (KEV), weaponized (GitHub) or in the news may be older than the
 # NVD window we load, so its description and CVSS score would be missing. The backfill job
 # finds those CVEs and asks NVD for each one by ID.

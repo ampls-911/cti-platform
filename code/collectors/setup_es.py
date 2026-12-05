@@ -1,4 +1,4 @@
-"""Install the Elasticsearch templates of the platform (phase 3).
+"""Install the Elasticsearch templates of the platform.
 
 Runs once at start-up, in the "es-setup" container, before Logstash starts.
 Templates only apply to indices created AFTER they are installed:

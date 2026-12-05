@@ -1,4 +1,4 @@
-"""Small Elasticsearch client used by the analysis jobs (phase 3).
+"""Small Elasticsearch client used by the analysis jobs.
 
 The collectors send raw data through Logstash; the analysis jobs read the
 normalized indices directly and write their results (risk, alerts, health)

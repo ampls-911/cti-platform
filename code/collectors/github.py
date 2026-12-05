@@ -84,9 +84,8 @@ def run():
                             "X-GitHub-Api-Version": "2022-11-28"})
     state = load_state("github")
     now = datetime.now(timezone.utc)
-    # Phase 3: always search the last 7 days, not only since the last run. Repositories
-    # found again are updated (same id), so their star counts stay current: alert AL-4
-    # needs the stars gained by a new tool within 7 days.
+    # Always search the last 7 days, not only since the last run: repositories found
+    # again are updated (same id), so their star counts stay current for alert AL-4.
     since = now - timedelta(days=WINDOW_DAYS)
     since_str = since.strftime("%Y-%m-%dT%H:%M:%SZ")
 

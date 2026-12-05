@@ -1,0 +1,14 @@
+This project built a cyber threat intelligence platform on the Elastic Stack, following the EY subject \#Cyber 01. It collects data from nine public sources (NVD, CISA KEV, EPSS, GitHub, three abuse.ch feeds, MITRE ATT\&CK, security news) plus leak messages, maps everything to a common schema, links the sources through the CVE identifier, ranks every vulnerability with an explainable risk score, raises alerts for fictional clients, and presents the results in Red Team and Blue Team dashboards. The whole platform runs on one computer and starts with a single command.
+
+Beyond the result, the project illustrated several big data principles in practice. The shape of a query matters as much as the data: the same question exceeded the memory limit or returned a wrong ranking when asked one way, and ran in milliseconds when asked another. Data quality needs constant attention: a malformed tag produced a false correlation, and an error log stored a secret. And a system that runs unattended needs to watch itself, because failures can be silent.
+
+\section*{Limitations}
+\begin{itemize}
+  \item \textbf{Telegram} is implemented but not active: the dedicated account could not be verified. The leak pipeline is demonstrated with synthetic data.
+  \item \textbf{The weights of the risk score} are the initial values of the specification. They were not tuned against real exploitation data, and CVEs without a CVSS score are under-ranked.
+  \item \textbf{Optional requirements} were not implemented: the Kafka buffer (FR-09) and e-mail alerts (FR-20).
+  \item \textbf{The deployment is a prototype}: a single Elasticsearch node, with security disabled and access limited to the local machine.
+\end{itemize}
+
+\section*{Perspectives}
+The natural next steps are to tune the score on historical data (for example, by checking which past CVEs were later added to KEV), to use the CNA's CVSS score when NVD has none, to activate Telegram with channels chosen with the supervisor, and to deploy on a secured multi-node cluster. Section~\ref{sec:academic} of the state of the art lists evaluation methods from the literature that could measure the platform's early-warning value.

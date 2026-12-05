@@ -1,4 +1,4 @@
-"""Analysis job (phase 3): correlation, risk score, alerts and health checks.
+"""Analysis job: correlation, risk score, alerts and health checks.
 
 Runs every hour after the collectors. It reads the normalized indices and writes:
     cti-risk     one document per CVE: every signal about it and its risk score (FR-17, FR-18)

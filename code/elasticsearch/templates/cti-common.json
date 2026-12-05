@@ -1,6 +1,6 @@
 {
   "_meta": {
-    "description": "Common schema of the CTI platform (phase 3): explicit types for the normalized fields of every cti-* index",
+    "description": "Common schema of the CTI platform: explicit types for the normalized fields of every cti-* index",
     "version": 2
   },
   "template": {

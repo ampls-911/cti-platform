@@ -41,7 +41,7 @@ Author: Garaali Mohamed Amine. Supervisor: Dr. Dalel Ayed Lakhal.
 
 ## Architecture
 
-![Architecture](report/figures/architecture.png)
+![Architecture](docs/architecture.png)
 
 Everything runs in Docker Compose on a single machine:
 
@@ -84,8 +84,7 @@ code/
   watchlist/clients.yml    fictional clients and their products
   telegram/channels.yml    public channels to monitor
   kibana/                  exported dashboards
-report/                    project report (LaTeX and PDF)
-docs/screenshots/
+docs/                      architecture diagram, dashboard screenshots
 ```
 
 ## Data protection and ethics
@@ -95,8 +94,3 @@ docs/screenshots/
 - Exploit code is never cloned or executed: only repository metadata is collected.
 - Telegram collection is limited to public channels and message text, with no interaction.
 - API keys stay in a local `.env` file that is excluded from version control.
-
-## Report
-
-The full report (context, state of the art, design and results) is in
-[report/rapport.pdf](report/rapport.pdf).

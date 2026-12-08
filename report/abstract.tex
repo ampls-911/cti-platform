@@ -1,9 +1,0 @@
-\chapter*{Abstract}
-\thispagestyle{empty}
-
-This report documents the design and implementation of a Cyber Threat Intelligence (CTI) platform built with big data frameworks, as the mini-project of the Big Data Frameworks course. The platform automatically collects threat data from public sources (vulnerability databases, GitHub repositories, public Telegram channels and indicator-of-compromise feeds), correlates it around vulnerabilities and MITRE ATT\&CK techniques, ranks it with an explainable risk score, and exposes it as a searchable knowledge base for Red and Blue Teams. It is built on the Elastic Stack (Logstash, Elasticsearch and Kibana) and runs in Docker containers. The subject follows the EY PFE subject \#Cyber 01, with one deliberate restriction: no real stolen credentials are handled.
-
-The platform collects about 500,000 records from public sources, maps them to a common schema based on the Elastic Common Schema, and links them through the CVE identifier. It scores about 34,000 vulnerabilities, raises alerts for fictional clients according to six rules, monitors leak messages with automatic redaction of personal data, checks that every source keeps updating, and presents the results in two Kibana dashboards, one for each team.
-
-\vspace{0.5cm}
-\textbf{\textit{Keywords---}} cyber threat intelligence, big data, Elastic Stack, Logstash, Elasticsearch, Kibana, CVE, MITRE ATT\&CK, vulnerability prioritization.
